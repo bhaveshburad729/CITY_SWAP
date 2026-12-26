@@ -1,9 +1,8 @@
-﻿User-agent: *
+User-agent: *
 Allow: /
 Allow: /report
 Allow: /track
 Allow: /map
-Allow: /demo
 Allow: /faq
 Allow: /help
 Allow: /contact
@@ -14,4 +13,4 @@ Disallow: /admin
 Disallow: /driver
 Disallow: /citizen
 
-Sitemap: https://city-swap-frontend.onrender.com/sitemap.xml
+Sitemap: https://ecopulse-ai-frontend.onrender.com/sitemap.xml
