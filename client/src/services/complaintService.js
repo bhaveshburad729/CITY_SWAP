@@ -1,53 +1,39 @@
-import api from './api';
+import api, { BACKEND_BASE_URL } from './api';
+import { normalizeCitizenComplaint } from './normalizeCitizenComplaint';
 
+/**
+ * Fetch the authenticated citizen's complaints from the backend.
+ * Returns the real API data only — never fabricated fallback records.
+ * On API failure, throws so callers can display a real error state.
+ */
 export const fetchMyComplaints = async () => {
-  try {
-    const response = await api.get('/complaints/my');
-    return response.data;
-  } catch (error) {
-    console.warn('Using fallback complaints list:', error.message);
-    return [
-      {
-        id: 'EP-2026-00123',
-        location: 'Green Park, Ward 12',
-        type: 'Mixed Waste',
-        status: 'In Progress',
-        time: '10:15 AM',
-        statusColor: 'bg-emerald-100 text-emerald-800 border-emerald-200'
-      },
-      {
-        id: 'EP-2026-00122',
-        location: 'Sai Nagar, Ward 8',
-        type: 'Garbage Overflow',
-        status: 'Pending',
-        time: '09:30 AM',
-        statusColor: 'bg-amber-100 text-amber-800 border-amber-200'
-      },
-      {
-        id: 'EP-2026-00121',
-        location: 'Market Area, Ward 4',
-        type: 'Plastic Waste',
-        status: 'Resolved',
-        time: 'Yesterday',
-        statusColor: 'bg-emerald-100 text-emerald-800 border-emerald-200'
-      }
-    ];
-  }
+  const response = await api.get('/complaints/my');
+  const rows = Array.isArray(response.data) ? response.data : [];
+  return rows.map(normalizeCitizenComplaint);
 };
 
+/**
+ * Submit a new waste complaint via the backend.
+ * On failure, throws so the UI can surface the actual error.
+ */
 export const createComplaint = async (complaintData) => {
-  try {
-    const response = await api.post('/complaints', complaintData);
-    return response.data;
-  } catch (error) {
-    console.error('Error creating complaint:', error);
-    return {
-      id: `EP-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-      location: complaintData.location,
-      type: complaintData.type,
-      status: 'In Progress',
-      time: 'Just now',
-      statusColor: 'bg-emerald-100 text-emerald-800 border-emerald-200'
-    };
-  }
+  const response = await api.post('/complaints', complaintData);
+  return response.data;
+};
+
+export const uploadComplaintImage = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await api.post('/uploads', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  });
+  return response.data.url;
+};
+
+/** Resolve evidence only through the authenticated, complaint-scoped endpoint. */
+export const resolveComplaintImage = async (complaintReference) => {
+  const response = await api.get(`/complaints/${encodeURIComponent(complaintReference)}/image-url`);
+  const url = response.data.url;
+  if (/^(https?:|data:)/i.test(url)) return url;
+  return `${BACKEND_BASE_URL}${url}`;
 };
